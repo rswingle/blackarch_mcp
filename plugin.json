@@ -1,5 +1,5 @@
 {
-"name": "kali-operator",
-"description": "CTF and authorized penetration testing agent powered by Kali Linux MCP tools",
+"name": "blackarch-operator",
+"description": "CTF and authorized penetration testing agent powered by BlackArch MCP tools",
 "author": { "name": "Ray Swingle", "email": "rswingle@polywood.com" }
 }

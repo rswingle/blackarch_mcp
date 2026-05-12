@@ -1,24 +1,24 @@
-# Kali MCP Server
+# BlackArch MCP Server
 
-A Model Context Protocol (MCP) server that exposes Kali Linux tools to AI agents. This allows LLMs to discover and execute security testing tools like nmap, sqlmap, hydra, metasploit, etc.
+A Model Context Protocol (MCP) server that exposes BlackArch tools to AI agents. This allows LLMs to discover and execute security testing tools like nmap, sqlmap, hydra, metasploit, etc.
 
 ## Overview
 
-This server runs inside a Kali Linux Docker container and provides MCP tools to:
-- List all available Kali tools
+This server runs inside a BlackArch Docker container and provides MCP tools to:
+- List all available tools discovered from system bin paths
 - Check if a specific tool is available
-- Execute Kali tools with arguments
+- Execute tools with arguments
 - Monitor server health
 
 ## Architecture
 
 ```
 ┌─────────────┐     ┌──────────────────────────┐
-│   MCP Host  │────▶│  Kali MCP Server         │
+│   MCP Host  │────▶│  BlackArch MCP Server    │
 │ (e.g., LLM) │     │  FastMCP + Docker        │
 │             │◀────│  (stdio transport)       │
 └─────────────┘     └──────────────────────────┐
-                    │  Kali Linux Container    │
+                    │  BlackArch Container     │
                     │  - /usr/bin tools        │
                     │  - /usr/sbin tools       │
                     └────────────────────────────┘
@@ -34,52 +34,94 @@ This server runs inside a Kali Linux Docker container and provides MCP tools to:
 ### Build the Docker Image
 
 ```bash
-docker build -t kali-mcp-server:latest .
+docker build -t blackarch-mcp-server:latest .
 ```
 
 If your Docker environment sits behind TLS inspection or a corporate proxy, inject the trusted root CA during build:
 
 ```bash
 docker build \
-  --build-arg KALI_REPO_URL=https://http.kali.org/kali \
   --build-arg CUSTOM_CA_PEM="$(cat company-root-ca.crt)" \
-  -t kali-mcp-server:latest .
+-t blackarch-mcp-server:latest .
 ```
 
 Notes:
 - `company-root-ca.crt` should be a PEM-encoded root certificate trusted by your network.
-- The Dockerfile defaults to Kali's official `http://http.kali.org/kali` source. If you switch to HTTPS, the Dockerfile installs this certificate before `apt-get update` so Kali package downloads can validate TLS correctly.
+- The Dockerfile uses BlackArch as the base image and installs tools with `pacman`.
 - If your shell has trouble with multiline PEM build args, prefer the prebuilt image workflow below.
 
-The Docker image is built from `kalilinux/kali-rolling` and includes:
+The Docker image is built from `blackarchlinux/blackarch:latest` and includes:
 - Python 3 with FastMCP SDK
-- Kali Linux toolset (all tools from `/usr/bin`, `/usr/sbin`)
+- Standard system tool paths (`/usr/bin`, `/usr/sbin`, etc.)
 - MCP server configuration
+
+### BlackArch Tool Installation Behavior
+
+The default image now attempts to install the full BlackArch tool group so tools are broadly available in-container.
+
+Because upstream BlackArch package dependency conflicts can occur, the build uses a best-effort per-package install strategy and records a report inside the container:
+- `/var/log/blackarch-mcp/install-summary.json`
+- `/var/log/blackarch-mcp/install-failed.txt`
+
+You can still customize installation with build args:
+
+```bash
+# Install selected packages in addition to defaults
+docker build \
+  --build-arg BLACKARCH_EXTRA_PACKAGES="nmap sqlmap" \
+  -t blackarch-mcp-server:latest .
+
+# Override package group explicitly
+docker build \
+  --build-arg BLACKARCH_TOOL_GROUP="blackarch" \
+  -t blackarch-mcp-server:latest .
+
+# Disable group install (minimal fallback)
+docker build \
+  --build-arg BLACKARCH_TOOL_GROUP="" \
+  -t blackarch-mcp-server:latest .
+```
+
+Notes:
+- `BLACKARCH_EXTRA_PACKAGES` installs specific package names.
+- `BLACKARCH_TOOL_GROUP` installs a package group (e.g. `blackarch`) and can be very large.
+
+### Recommended Defaults
+
+For this repository goal (broad BlackArch tool coverage), use the default build:
+
+```bash
+# Fastest and most reliable default build
+docker build -t blackarch-mcp-server:latest .
+
+# Optional: append explicit packages
+docker build --build-arg BLACKARCH_EXTRA_PACKAGES="nmap sqlmap" -t blackarch-mcp-server:latest .
+```
 
 ### Use a Prebuilt Image Instead
 
-If your environment cannot build from Kali package repositories, you can provide the image ahead of time and skip the local build step.
+If your environment cannot build from package repositories, you can provide the image ahead of time and skip the local build step.
 
 #### Option 1: Load an exported image archive
 
 ```bash
-docker load < kali-mcp-server.tar
+docker load < blackarch-mcp-server.tar
 ```
 
 #### Option 2: Pull from a registry and tag locally
 
 ```bash
-docker pull <your-registry>/kali-mcp-server:latest
-docker tag <your-registry>/kali-mcp-server:latest kali-mcp-server:latest
+docker pull <your-registry>/blackarch-mcp-server:latest
+docker tag <your-registry>/blackarch-mcp-server:latest blackarch-mcp-server:latest
 ```
 
 #### Verify the image exists locally
 
 ```bash
-docker image inspect kali-mcp-server:latest
+docker image inspect blackarch-mcp-server:latest
 ```
 
-The MCP client configuration in this repository expects the local image name `kali-mcp-server:latest`.
+The MCP client configuration in this repository expects the local image name `blackarch-mcp-server:latest`.
 
 ## Running the Server
 
@@ -98,10 +140,10 @@ docker ps
 
 ```bash
 # Start container interactively
-docker run -it --name kali-mcp kali-mcp-server:latest
+docker run -it --name blackarch-mcp blackarch-mcp-server:latest
 
 # Run commands inside the container
-docker exec -it kali-mcp python3 /app/server.py
+docker exec -it blackarch-mcp python3 /app/server.py
 ```
 
 ## Configuration
@@ -113,15 +155,15 @@ The `mcp.json` file contains the MCP server configuration:
 ```json
 {
   "mcpServers": {
-    "kali-linux-tools": {
+"blackarch-linux-tools": {
       "command": "docker",
       "args": [
         "run",
         "--rm",
         "-i",
         "--name",
-        "kali-mcp-${SESSION_ID}",
-        "kali-mcp-server:latest"
+        "blackarch-mcp-${SESSION_ID}",
+"blackarch-mcp-server:latest"
       ],
       "env": {
         "MCP_TRANSPORT": "stdio"
@@ -139,7 +181,7 @@ This configuration:
 
 ## Client Install Script
 
-This repository includes `add.sh`, a helper script that installs the Kali MCP server entry into supported MCP client configs.
+This repository includes `add.sh`, a helper script that installs the BlackArch MCP server entry into supported MCP client configs.
 
 ### Supported Targets
 
@@ -176,7 +218,7 @@ This repository includes `add.sh`, a helper script that installs the Kali MCP se
 ### What the Script Does
 
 - Uses the local `docker-wrapper.sh` path from this repository
-- Adds or updates the `kali-linux-tools` MCP entry
+- Adds or updates the `blackarch-linux-tools` MCP entry
 - Creates missing config files and parent directories when needed
 - Preserves unrelated config entries in existing files
 
@@ -211,31 +253,31 @@ Once the Docker image is built, an MCP client can launch this server on demand a
 
 ### One-Command Deployment Script
 
-This repository includes `deploy_kali_mcp.sh` to automate common local deployment tasks:
+This repository includes `deploy_blackarch_mcp.sh` to automate common local deployment tasks:
 
-1. Build the Docker image (`kali-mcp-server:latest` by default)
+1. Build the Docker image (`blackarch-mcp-server:latest` by default)
 2. Install/update the systemd service using `install_systemd_service.sh`
-3. Install/update the Claude agent file at `~/.claude/agents/kali-operator.md`
+3. Install/update the Claude agent file at `~/.claude/agents/blackarch-operator.md`
 
 ```bash
 # Show help
-./deploy_kali_mcp.sh --help
+./deploy_blackarch_mcp.sh --help
 
 # Preview actions without making changes
-./deploy_kali_mcp.sh --dry-run
+./deploy_blackarch_mcp.sh --dry-run
 
 # Run full deployment
-./deploy_kali_mcp.sh
+./deploy_blackarch_mcp.sh
 ```
 
 Optional overrides:
 
 ```bash
 # Use a custom Docker tag
-./deploy_kali_mcp.sh --image-tag kali-mcp-server:stable
+./deploy_blackarch_mcp.sh --image-tag blackarch-mcp-server:stable
 
 # Install agent file to a custom Claude agents directory
-./deploy_kali_mcp.sh --claude-agent-dir /path/to/agents
+./deploy_blackarch_mcp.sh --claude-agent-dir /path/to/agents
 ```
 
 Notes:
@@ -246,18 +288,18 @@ Notes:
 
 ```bash
 # 1. Build the image, or load/pull a prebuilt one
-docker build -t kali-mcp-server:latest .
+docker build -t blackarch-mcp-server:latest .
 
 # If needed, force HTTPS mirror and inject a trusted corporate/proxy root CA
-# docker build --build-arg KALI_REPO_URL=https://http.kali.org/kali --build-arg CUSTOM_CA_PEM="$(cat company-root-ca.crt)" -t kali-mcp-server:latest .
+# docker build --build-arg CUSTOM_CA_PEM="$(cat company-root-ca.crt)" -t blackarch-mcp-server:latest .
 
 # Alternative: load or pull a prebuilt image
-# docker load < kali-mcp-server.tar
-# docker pull <your-registry>/kali-mcp-server:latest
-# docker tag <your-registry>/kali-mcp-server:latest kali-mcp-server:latest
+# docker load < blackarch-mcp-server.tar
+# docker pull <your-registry>/blackarch-mcp-server:latest
+# docker tag <your-registry>/blackarch-mcp-server:latest blackarch-mcp-server:latest
 
 # 1b. Verify the image exists locally
-docker image inspect kali-mcp-server:latest
+docker image inspect blackarch-mcp-server:latest
 
 # 2. Install the MCP entry into one or more clients
 ./add.sh --claude-desktop
@@ -269,17 +311,17 @@ docker image inspect kali-mcp-server:latest
 
 ### How MCP Usage Works
 
-1. Your MCP client loads the `kali-linux-tools` server entry.
+1. Your MCP client loads the `blackarch-linux-tools` server entry.
 2. When the client connects, it starts the Docker-backed server.
 3. The client discovers the available MCP tools.
-4. You ask the client to inspect tools or run a Kali command.
+4. You ask the client to inspect tools or run a tool command.
 5. The server returns structured results over MCP.
 
 ### Verify the Client Connection
 
 After restarting your MCP client, verify the server is available by asking it to:
 
-- list available tools from `kali-linux-tools`
+- list available tools from `blackarch-linux-tools`
 - run `health_check`
 - run `server_info`
 
@@ -289,11 +331,11 @@ If the client is connected correctly, it should show the server tools and return
 
 Use prompts like these in your MCP-enabled client:
 
-- `List the first 20 Kali tools exposed by kali-linux-tools.`
+- `List the first 20 security tools exposed by blackarch-linux-tools.`
 - `Check whether sqlmap is installed.`
-- `Run nmap --version using the kali-linux-tools MCP server.`
-- `Run health_check on the kali-linux-tools server.`
-- `Show server_info for the kali-linux-tools MCP server.`
+- `Run nmap --version using the blackarch-linux-tools MCP server.`
+- `Run health_check on the blackarch-linux-tools server.`
+- `Show server_info for the blackarch-linux-tools MCP server.`
 
 ### Example Tool Mappings
 
@@ -309,33 +351,33 @@ Use prompts like these in your MCP-enabled client:
 
 - Start with read-only or version-check commands such as `--help` or `--version`.
 - Prefer targeted commands over broad scans until you confirm the client-server setup works.
-- Treat `execute_tool` as direct command execution inside the Kali container.
+- Treat `execute_tool` as direct command execution inside the BlackArch container.
 - Review generated arguments in your client before approving tool execution.
 - Use this server only in environments where running security tools is appropriate.
 - `add.sh` installs MCP client config only; it does not build, pull, or publish Docker images.
-- In restricted environments, using a prebuilt `kali-mcp-server:latest` image may be more reliable than building locally.
+- In restricted environments, using a prebuilt `blackarch-mcp-server:latest` image may be more reliable than building locally.
 
 ## MCP Tools
 
 The server exposes the following tools through MCP:
 
 ### list_tools
-List all available Kali tools.
+List all available tools.
 
 **Arguments:**
 - `limit` (optional): Maximum number of tools to return
 
 ### check_tool
-Check if a specific Kali tool is available.
+Check if a specific tool is available.
 
 **Arguments:**
 - `tool_name` (required): Name of the tool to check
 
 ### execute_tool
-Execute a Kali tool with specified arguments.
+Execute a tool with specified arguments.
 
 **Arguments:**
-- `tool` (required): Name of the Kali tool to execute
+- `tool` (required): Name of the tool to execute
 - `arguments` (optional, default: []): List of command line arguments for the tool
 - `timeout` (optional, default: 60): Timeout in seconds for command execution
 
@@ -375,7 +417,7 @@ Server will start with stdio transport (default) or HTTP on port 3001.
 **⚠️ IMPORTANT**: This server executes system commands and should be used with caution:
 
 - ⚠️ **No authentication** - This is a local development tool only
-- ⚠️ **Direct command execution** - Any Kali tool can be run with any arguments
+- ⚠️ **Direct command execution** - Any discovered tool can be run with any arguments
 - ⚠️ **No input validation** - Arguments are passed directly to system commands
 
 ### Production Recommendations
@@ -398,30 +440,30 @@ If deploying in a production environment:
 docker ps
 
 # Check logs
-docker logs kali-mcp-${SESSION_ID}
+docker logs blackarch-mcp-${SESSION_ID}
 
 # Ensure image exists
-docker images | grep kali-mcp-server
+docker images | grep blackarch-mcp-server
 ```
 
 ### Tools not found
 
 ```bash
-# Verify container is running Kali Linux
-docker exec -it kali-mcp-${SESSION_ID} cat /etc/os-release
+# Verify container is running BlackArch
+docker exec -it blackarch-mcp-${SESSION_ID} cat /etc/os-release
 
 # Check tool directory
-docker exec kali-mcp-${SESSION_ID} ls /usr/bin | head -20
+docker exec blackarch-mcp-${SESSION_ID} ls /usr/bin | head -20
 ```
 
 ### Connection refused
 
 ```bash
 # Verify container is running
-docker ps | grep kali-mcp
+docker ps | grep blackarch-mcp
 
 # Check container ports (if using HTTP transport)
-docker port kali-mcp-${SESSION_ID}
+docker port blackarch-mcp-${SESSION_ID}
 ```
 
 ### Docker not found

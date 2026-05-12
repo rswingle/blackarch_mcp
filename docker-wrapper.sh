@@ -3,7 +3,8 @@
 
 echo "[$(date -Iseconds)] Docker MCP Wrapper" >> /tmp/mcp_debug.log
 echo "  Args: $@" >> /tmp/mcp_debug.log
-echo "  Arg count: $#"
+# Never write to stdout in MCP stdio mode.
+# Any stdout output here will corrupt the MCP protocol stream.
 
 # Log all arguments
 i=1

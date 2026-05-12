@@ -5,16 +5,16 @@ from typing import List, Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-# Build the list of all Kali tools from common bin dirs
-KALI_TOOL_DIRS = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin"]
-all_kali_tools = []
-for d in KALI_TOOL_DIRS:
+# Build the list of all tools from common bin dirs
+TOOL_DIRS = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin"]
+all_tools = []
+for d in TOOL_DIRS:
     if os.path.exists(d):
-        all_kali_tools.extend(os.listdir(d))
-all_kali_tools = sorted(set(all_kali_tools))
+        all_tools.extend(os.listdir(d))
+all_tools = sorted(set(all_tools))
 
 # FastAPI app
-app = FastAPI(title="Kali Tools API", version="1.0.0")
+app = FastAPI(title="BlackArch Tools API", version="1.0.0")
 
 
 # Request/Response models
@@ -39,8 +39,8 @@ class ToolInfo(BaseModel):
 @app.get("/")
 async def root():
     return {
-        "message": "Kali Tools API Server",
-        "total_tools": len(all_kali_tools),
+        "message": "BlackArch Tools API Server",
+        "total_tools": len(all_tools),
         "endpoints": {
             "/tools": "List all available tools",
             "/tools/{tool_name}": "Check if a specific tool exists",
@@ -51,24 +51,24 @@ async def root():
 
 @app.get("/tools", response_model=List[str])
 async def list_tools(limit: Optional[int] = None):
-    """List all available Kali tools"""
+    """List all available tools"""
     if limit:
-        return all_kali_tools[:limit]
-    return all_kali_tools
+        return all_tools[:limit]
+    return all_tools
 
 
 @app.get("/tools/{tool_name}", response_model=ToolInfo)
 async def check_tool(tool_name: str):
     """Check if a specific tool is available"""
-    return ToolInfo(name=tool_name, available=tool_name in all_kali_tools)
+    return ToolInfo(name=tool_name, available=tool_name in all_tools)
 
 
 @app.post("/execute", response_model=ToolExecuteResponse)
 async def execute_tool(request: ToolExecuteRequest):
-    """Execute a Kali tool with specified arguments"""
+    """Execute a security tool with specified arguments"""
 
     # Validate tool exists
-    if request.tool not in all_kali_tools:
+    if request.tool not in all_tools:
         raise HTTPException(status_code=404, detail=f"Tool '{request.tool}' not found")
 
     # Security warning: This is potentially dangerous!
@@ -97,7 +97,7 @@ async def execute_tool(request: ToolExecuteRequest):
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
-    return {"status": "healthy", "tools_loaded": len(all_kali_tools) > 0}
+    return {"status": "healthy", "tools_loaded": len(all_tools) > 0}
 
 
 if __name__ == "__main__":

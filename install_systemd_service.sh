@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SERVICE_NAME="${SERVICE_NAME:-kali-mcp-server}"
+SERVICE_NAME="${SERVICE_NAME:-blackarch-mcp-server}"
 UNIT_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
-IMAGE="${IMAGE:-kali-mcp-server:latest}"
-CONTAINER_NAME="${CONTAINER_NAME:-kali-mcp-server}"
+IMAGE="${IMAGE:-blackarch-mcp-server:latest}"
+CONTAINER_NAME="${CONTAINER_NAME:-blackarch-mcp-server}"
 PORT="${PORT:-3001}"
 HOST_BIND="${HOST_BIND:-127.0.0.1}"
 
@@ -16,9 +16,9 @@ Usage:
   ./install_systemd_service.sh start|stop|restart|status|logs
 
 Optional environment overrides:
-  SERVICE_NAME   systemd service name (default: kali-mcp-server)
-  IMAGE          docker image tag (default: kali-mcp-server:latest)
-  CONTAINER_NAME docker container name (default: kali-mcp-server)
+  SERVICE_NAME   systemd service name (default: blackarch-mcp-server)
+  IMAGE          docker image tag (default: blackarch-mcp-server:latest)
+  CONTAINER_NAME docker container name (default: blackarch-mcp-server)
   PORT           host port for MCP HTTP transport (default: 3001)
   HOST_BIND      host bind address (default: 127.0.0.1)
 
@@ -54,7 +54,7 @@ write_unit_file() {
 
   cat <<EOF | run_root tee "${UNIT_PATH}" >/dev/null
 [Unit]
-Description=Kali MCP Server (Docker)
+Description=BlackArch MCP Server (Docker)
 After=network-online.target docker.service
 Wants=network-online.target
 Requires=docker.service

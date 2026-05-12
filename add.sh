@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-SERVER_NAME="kali-linux-tools"
+SERVER_NAME="blackarch-linux-tools"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WRAPPER_PATH="$SCRIPT_DIR/docker-wrapper.sh"
 
@@ -206,12 +206,12 @@ from pathlib import Path
 
 path = Path(os.environ["CONFIG_PATH"]).expanduser()
 wrapper_path = os.environ["WRAPPER_PATH"]
-section_header = "[mcp_servers.kali-linux-tools]"
-env_header = "[mcp_servers.kali-linux-tools.env]"
+section_header = "[mcp_servers.blackarch-linux-tools]"
+env_header = "[mcp_servers.blackarch-linux-tools.env]"
 
 block = f'''{section_header}
 command = "bash"
-args = ["{wrapper_path}", "run", "--rm", "-i", "-e", "MCP_TRANSPORT=stdio", "kali-mcp-server:latest"]
+args = ["{wrapper_path}", "run", "--rm", "-i", "-e", "MCP_TRANSPORT=stdio", "blackarch-mcp-server:latest"]
 
 {env_header}
 MCP_TRANSPORT = "stdio"
@@ -260,7 +260,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ]
 }))
 PY
@@ -282,7 +282,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -307,7 +307,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -333,7 +333,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -359,7 +359,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -385,7 +385,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -415,7 +415,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -448,7 +448,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -476,7 +476,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "enabled": True,
   "environment": {
@@ -503,7 +503,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"
@@ -536,7 +536,7 @@ print(json.dumps({
     "-i",
     "-e",
     "MCP_TRANSPORT=stdio",
-    "kali-mcp-server:latest"
+    "blackarch-mcp-server:latest"
   ],
   "env": {
     "MCP_TRANSPORT": "stdio"

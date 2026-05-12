@@ -3,40 +3,58 @@
 # Test script to verify MCP server startup and basic functionality
 import subprocess
 import sys
-import time
+import json
 
 def test_mcp_server():
-    """Test that the MCP server starts correctly"""
-    
+    """Test that the MCP server starts and handles MCP initialization."""
+
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "blackarch-mcp-test", "version": "1.0"},
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized",
+            "params": {},
+        },
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+    ]
+    request_payload = "".join(json.dumps(msg) + "\n" for msg in requests)
+
     # Test running the server with stdio transport
     try:
         # Run a quick test to see if the server can start with stdio
-        # Run a quick test to see if the server can start with stdio
-        result = subprocess.run([
-            "docker", "run", "--rm", "-i", 
-            "kali-mcp-server:latest",
-            "--transport", "stdio"
-        ], 
-        input=b'{"jsonrpc": "2.0", "method": "mcp.server.listTools", "id": 1}\n',
-        capture_output=True, 
-        text=True, 
-        timeout=10)
-            "docker", "run", "--rm", "-i", 
-            "kali-mcp-server:latest",
-            "--transport", "stdio"
-        ], 
-        input=b'{"jsonrpc": "2.0", "method": "mcp.server.listTools", "id": 1}\n',
-        capture_output=True, 
-        text=True, 
-        timeout=10)
-        
+        result = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "-i",
+                "-e",
+                "MCP_TRANSPORT=stdio",
+                "blackarch-mcp-server:latest",
+            ],
+            input=request_payload,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+
         print("Return code:", result.returncode)
         print("STDOUT:", repr(result.stdout))
         print("STDERR:", repr(result.stderr))
-        
-        # If we get here without timeout, the server started correctly
-        return result.returncode == 0
-        
+
+        has_initialize_response = '"id":1' in result.stdout and '"result"' in result.stdout
+        has_tools_list_response = '"id":2' in result.stdout and '"tools"' in result.stdout
+        return result.returncode == 0 and has_initialize_response and has_tools_list_response
+
     except subprocess.TimeoutExpired:
         print("Server timed out - likely connection issue")
         return False

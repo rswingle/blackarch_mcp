@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE_AGENT_FILE="${SCRIPT_DIR}/kali-operator.md"
+SOURCE_AGENT_FILE="${SCRIPT_DIR}/blackarch-operator.md"
 SOURCE_PLUGIN_FILE="${SCRIPT_DIR}/plugin.json"
 
 TARGET_HOME="${HOME}"
@@ -13,7 +13,7 @@ AGENT_BASENAME="$(basename "${SOURCE_AGENT_FILE}")"
 usage() {
   cat <<'EOF'
 Usage:
-  ./install_kali_operator_plugin.sh [options]
+  ./install_blackarch_operator_plugin.sh [options]
 
 Options:
   --home <path>         Override the target user's home directory (default: $HOME)
@@ -22,14 +22,14 @@ Options:
   --help                Show this help
 
 Default install layout:
-  <home>/.claude/plugins/kali-operator/
+  <home>/.claude/plugins/blackarch-operator/
   ├── .claude-plugin/plugin.json
-  └── agents/kali-operator.md
+  └── agents/blackarch-operator.md
 EOF
 }
 
 log() {
-  printf '[install_kali_operator_plugin.sh] %s\n' "$*"
+  printf '[install_blackarch_operator_plugin.sh] %s\n' "$*"
 }
 
 need_file() {
@@ -118,6 +118,6 @@ fi
 copy_file "${SOURCE_AGENT_FILE}" "${TARGET_AGENT_FILE}"
 copy_file "${SOURCE_PLUGIN_FILE}" "${TARGET_PLUGIN_FILE}"
 
-log "Installed Kali Operator plugin files."
+log "Installed BlackArch Operator plugin files."
 log "Agent file: ${TARGET_AGENT_FILE}"
 log "Plugin manifest: ${TARGET_PLUGIN_FILE}"

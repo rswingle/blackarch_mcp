@@ -3,20 +3,20 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-IMAGE_TAG="${IMAGE_TAG:-kali-mcp-server:latest}"
+IMAGE_TAG="${IMAGE_TAG:-blackarch-mcp-server:latest}"
 CLAUDE_AGENT_DIR="${CLAUDE_AGENT_DIR:-$HOME/.claude/agents}"
-AGENT_SOURCE_FILE="${SCRIPT_DIR}/kali-operator.md"
-AGENT_TARGET_FILE="${CLAUDE_AGENT_DIR}/kali-operator.md"
+AGENT_SOURCE_FILE="${SCRIPT_DIR}/blackarch-operator.md"
+AGENT_TARGET_FILE="${CLAUDE_AGENT_DIR}/blackarch-operator.md"
 DRY_RUN=0
 
 usage() {
   cat <<'EOF'
 Usage:
-  ./deploy_kali_mcp.sh [options]
+  ./deploy_blackarch_mcp.sh [options]
 
 Options:
   --dry-run                  Print planned actions without executing them
-  --image-tag <tag>          Docker image tag (default: kali-mcp-server:latest)
+  --image-tag <tag>          Docker image tag (default: blackarch-mcp-server:latest)
   --claude-agent-dir <path>  Claude agent directory (default: ~/.claude/agents)
   --help                     Show this help
 
@@ -29,7 +29,7 @@ EOF
 }
 
 log() {
-  printf '[deploy_kali_mcp.sh] %s\n' "$*"
+  printf '[deploy_blackarch_mcp.sh] %s\n' "$*"
 }
 
 need_cmd() {
@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
         exit 1
       fi
       CLAUDE_AGENT_DIR="$2"
-      AGENT_TARGET_FILE="${CLAUDE_AGENT_DIR}/kali-operator.md"
+      AGENT_TARGET_FILE="${CLAUDE_AGENT_DIR}/blackarch-operator.md"
       shift 2
       ;;
     --help|-h)
